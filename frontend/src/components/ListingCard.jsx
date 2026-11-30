@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom';
-import { formatPrice } from '../services/listingService.js';
+import { PLACEHOLDER_IMAGE, formatPrice } from '../services/listingService.js';
 
 export default function ListingCard({ listing, isFavorite, onToggleFavorite }) {
   return (
     <div className="card">
       <Link to={`/listings/${listing.id}`}>
-        <img src={listing.imageUrl || 'https://placehold.co/400x300?text=No+image'} alt={listing.title} />
+        <img src={listing.imageUrl || PLACEHOLDER_IMAGE} alt={listing.title} />
       </Link>
       <div className="card-body">
         <div className="card-row">

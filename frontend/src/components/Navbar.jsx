@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import { NavLink, useNavigate, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext.jsx';
+import { browseUrl } from '../services/listingService.js';
 
 export default function Navbar() {
   const navigate = useNavigate();
+  const { authenticated, username, login, logout } = useAuth();
   const [searchParams] = useSearchParams();
   const [search, setSearch] = useState(searchParams.get('search') || '');
 
@@ -13,12 +16,7 @@ export default function Navbar() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const params = new URLSearchParams();
-    const category = searchParams.get('category');
-    if (category) params.set('category', category);
-    if (search.trim()) params.set('search', search.trim());
-    const query = params.toString();
-    navigate(query ? `/?${query}` : '/');
+    navigate(browseUrl({ category: searchParams.get('category') || '', search: search.trim() }));
   };
 
   return (
@@ -38,7 +36,14 @@ export default function Navbar() {
           <NavLink to="/" end>Browse</NavLink>
           <NavLink to="/listings/new">Sell</NavLink>
           <NavLink to="/profile">Profile</NavLink>
-          <NavLink to="/login">Log in</NavLink>
+          {authenticated ? (
+            <>
+              <span className="nav-user">{username}</span>
+              <button type="button" className="nav-button" onClick={logout}>Log out</button>
+            </>
+          ) : (
+            <button type="button" className="nav-button" onClick={() => login()}>Log in</button>
+          )}
         </nav>
       </div>
     </header>

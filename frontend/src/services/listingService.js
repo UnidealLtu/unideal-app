@@ -1,5 +1,6 @@
-
 const API_URL = '/api/listings';
+
+export const PLACEHOLDER_IMAGE = 'https://placehold.co/600x450?text=No+image';
 
 const priceFormat = new Intl.NumberFormat('sv-SE', {
   style: 'currency',
@@ -20,142 +21,100 @@ export const CATEGORIES = [
   'Other',
 ];
 
-// Prepare listing data for FastAPI
-function prepareListing(data) {
-  return {
-    title: data.title,
-    description: data.description ?? '',
-    price: Number(data.price),
-    location: data.location,
-    category: data.category || 'Other',
-    imageUrl: data.imageUrl || null,
+// URL for the browse page with optional category and search filters.
+export function browseUrl({ category = '', search = '' } = {}) {
+  const params = new URLSearchParams();
+  if (category) params.set('category', category);
+  if (search) params.set('search', search);
+  const query = params.toString();
+  return query ? `/?${query}` : '/';
+}
 
-    // Seller information from profile
-    sellerId: data.sellerId ?? null,
-    sellerName: data.sellerName ?? null,
-    sellerEmail: data.sellerEmail ?? null,
+// fetch() that throws on error responses. Uses the backend's error message
+// ("detail") when there is one, otherwise errorMessage.
+// With notFoundAsNull, a 404 returns null instead of throwing.
+async function request(url, options, errorMessage, { notFoundAsNull = false } = {}) {
+  const response = await fetch(url, options);
+
+  if (notFoundAsNull && response.status === 404) return null;
+
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(typeof body?.detail === 'string' ? body.detail : errorMessage);
+  }
+
+  return response.status === 204 ? null : response.json();
+}
+
+const listingUrl = (id) => `${API_URL}/${encodeURIComponent(id)}`;
+
+// Request options for sending a listing as JSON to FastAPI
+function jsonListing(method, data) {
+  return {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title: data.title,
+      description: data.description ?? '',
+      price: Number(data.price),
+      location: data.location,
+      category: data.category || 'Other',
+      imageUrl: data.imageUrl || null,
+
+      // Seller information from profile
+      sellerId: data.sellerId ?? null,
+      sellerName: data.sellerName ?? null,
+      sellerEmail: data.sellerEmail ?? null,
+    }),
   };
 }
 
 // GET: Retrieve all listings
 export async function getListings({ search = '', category = '' } = {}) {
-  const response = await fetch(API_URL);
-
-  if (!response.ok) {
-    throw new Error('Failed to fetch listings');
-  }
-
-  const listings = await response.json();
+  const listings = await request(API_URL, undefined, 'Failed to fetch listings');
   const q = search.trim().toLowerCase();
 
   return listings
-    .filter((listing) =>
-      !category || listing.category === category
-    )
+    .filter((listing) => !category || listing.category === category)
     .filter((listing) =>
       !q ||
       listing.title.toLowerCase().includes(q) ||
       (listing.description || '').toLowerCase().includes(q)
     )
-    .sort((a, b) =>
-      new Date(b.createdAt) - new Date(a.createdAt)
-    );
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 }
 
-// GET: Retrieve one listing
-export async function getListing(id) {
-  const response = await fetch(
-    `${API_URL}/${encodeURIComponent(id)}`
-  );
-
-  if (response.status === 404) {
-    return null;
-  }
-
-  if (!response.ok) {
-    throw new Error('Failed to fetch listing');
-  }
-
-  return response.json();
+// GET: Retrieve one listing (null if it does not exist)
+export function getListing(id) {
+  return request(listingUrl(id), undefined, 'Failed to fetch listing', { notFoundAsNull: true });
 }
 
 // GET: Retrieve listings belonging to a seller
 export async function getListingsBySeller(sellerId) {
   const listings = await getListings();
-
-  return listings.filter(
-    (listing) => listing.sellerId === sellerId
-  );
+  return listings.filter((listing) => listing.sellerId === sellerId);
 }
 
 // POST: Create a listing
-export async function createListing(data) {
-  const response = await fetch(API_URL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(prepareListing(data)),
-  });
-
-  if (!response.ok) {
-    throw new Error('Failed to create listing');
-  }
-
-  return response.json();
+export function createListing(data) {
+  return request(API_URL, jsonListing('POST', data), 'Failed to create listing');
 }
 
 // PUT: Update a listing
-export async function updateListing(id, data) {
-  const response = await fetch(
-    `${API_URL}/${encodeURIComponent(id)}`,
-    {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(prepareListing(data)),
-    }
-  );
-
-  if (!response.ok) {
-    throw new Error('Failed to update listing');
-  }
-
-  return response.json();
+export function updateListing(id, data) {
+  return request(listingUrl(id), jsonListing('PUT', data), 'Failed to update listing');
 }
 
 // DELETE: Delete a listing
 export async function deleteListing(id) {
-  const response = await fetch(
-    `${API_URL}/${encodeURIComponent(id)}`,
-    {
-      method: 'DELETE',
-    }
-  );
-
-  if (!response.ok) {
-    throw new Error('Failed to delete listing');
-  }
+  await request(listingUrl(id), { method: 'DELETE' }, 'Failed to delete listing');
 }
 
-
+// POST: Upload an image, returns its URL
 export async function uploadListingImage(file) {
   const formData = new FormData();
-
   formData.append('file', file);
 
-  const response = await fetch('/api/images', {
-    method: 'POST',
-    body: formData,
-  });
-
-  if (!response.ok) {
-    const error = await response.json().catch(() => null);
-    throw new Error(error?.detail || 'Could not upload image');
-  }
-
-  const result = await response.json();
-
+  const result = await request('/api/images', { method: 'POST', body: formData }, 'Could not upload image');
   return result.imageUrl;
 }

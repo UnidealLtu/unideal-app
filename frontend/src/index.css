@@ -22,6 +22,9 @@ main.container { padding-top: 24px; padding-bottom: 48px; }
 .navbar nav a:hover { color: #fff; }
 .navbar nav a.active { color: #fff; font-weight: 600; text-decoration: underline; text-underline-offset: 6px; }
 .navbar nav { white-space: nowrap; }
+.navbar nav .nav-user { margin-left: 20px; color: #fff; font-weight: 600; }
+.navbar nav .nav-button { margin-left: 20px; padding: 0; background: none; color: rgba(255, 255, 255, 0.85); }
+.navbar nav .nav-button:hover { background: none; color: #fff; }
 
 .categories { background: #fff; border-bottom: 1px solid #e5e7eb; }
 .categories-inner { display: flex; gap: 24px; height: 44px; align-items: center; overflow-x: auto; white-space: nowrap; }
@@ -32,7 +35,7 @@ main.container { padding-top: 24px; padding-bottom: 48px; }
 @media (max-width: 640px) {
   .nav-inner { flex-wrap: wrap; height: auto; padding-top: 10px; padding-bottom: 10px; gap: 10px; }
   .nav-search { order: 3; flex-basis: 100%; max-width: none; }
-  .navbar nav a { margin-left: 14px; }
+  .navbar nav a, .navbar nav .nav-user, .navbar nav .nav-button { margin-left: 14px; }
 }
 
 .footer { background: #fff; border-top: 1px solid #e5e7eb; padding: 20px 0; }
@@ -96,7 +99,6 @@ button.danger { background: #dc2626; }
   padding: 14px;
   font-size: 16px;
   font-weight: 600;
-  cursor: pointer;
   border: 1px solid #673ab7;
   border-radius: 8px;
   background-color: #f3eafa;

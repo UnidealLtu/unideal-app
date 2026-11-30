@@ -1,11 +1,17 @@
-// Placeholder login page. Not connected to any authentication yet.
+// /login: the password is entered at Keycloak, not here.
+// Starts the Keycloak login and returns to the home page afterwards.
+import { useEffect } from 'react';
+import { Navigate } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext.jsx';
+
 export default function LoginPage() {
-  return (
-    <form className="form form-centered" onSubmit={(e) => e.preventDefault()}>
-      <h1>Log in</h1>
-      <label>Email<input type="email" autoComplete="email" /></label>
-      <label>Password<input type="password" autoComplete="current-password" /></label>
-      <button type="submit">Log in</button>
-    </form>
-  );
+  const { authenticated, login } = useAuth();
+
+  useEffect(() => {
+    // Return to "/" rather than "/login" to avoid landing here again.
+    if (!authenticated) login(`${window.location.origin}/`);
+  }, [authenticated, login]);
+
+  if (authenticated) return <Navigate to="/" replace />;
+  return <p>Redirecting to login...</p>;
 }

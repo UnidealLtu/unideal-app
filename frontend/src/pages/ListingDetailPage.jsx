@@ -1,10 +1,10 @@
-
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   getListing,
   deleteListing,
-  formatPrice
+  formatPrice,
+  PLACEHOLDER_IMAGE
 } from '../services/listingService.js';
 import {
   getProfile,
@@ -109,13 +109,7 @@ export default function ListingDetailPage() {
       {/* Left column: Image and favorite button */}
       <div className="detail-image-section">
 
-        <img
-          src={
-            listing.imageUrl ||
-            'https://placehold.co/600x400?text=No+image'
-          }
-          alt={listing.title}
-        />
+        <img src={listing.imageUrl || PLACEHOLDER_IMAGE} alt={listing.title} />
 
         {/* Favorite button for logged-in users, not on their own listing */}
         {!isOwner && (profile ? (
