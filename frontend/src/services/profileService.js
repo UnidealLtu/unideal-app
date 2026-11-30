@@ -9,7 +9,7 @@ const defaultProfile = {
   id: 'demo-user',
   name: 'Demo User',
   email: 'demo@example.com',
-  location: 'Vilnius',
+  location: 'Luleå',
 };
 
 export async function getProfile() {
