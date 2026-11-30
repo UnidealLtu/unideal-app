@@ -1,5 +1,5 @@
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import { CATEGORIES } from '../services/listingService.js';
+import { CATEGORIES, browseUrl } from '../services/listingService.js';
 
 export default function CategoryBar() {
   const { pathname } = useLocation();
@@ -7,14 +7,6 @@ export default function CategoryBar() {
   const onHome = pathname === '/';
   const current = searchParams.get('category') || '';
   const search = onHome ? searchParams.get('search') || '' : '';
-
-  const linkTo = (category) => {
-    const params = new URLSearchParams();
-    if (category) params.set('category', category);
-    if (search) params.set('search', search);
-    const query = params.toString();
-    return query ? `/?${query}` : '/';
-  };
 
   const items = [{ label: 'All', value: '' }, ...CATEGORIES.map((c) => ({ label: c, value: c }))];
 
@@ -24,7 +16,7 @@ export default function CategoryBar() {
         {items.map(({ label, value }) => (
           <Link
             key={label}
-            to={linkTo(value)}
+            to={browseUrl({ category: value, search })}
             className={onHome && current === value ? 'active' : undefined}
           >
             {label}

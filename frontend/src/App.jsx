@@ -8,6 +8,7 @@ import ListingFormPage from './pages/ListingFormPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import PrivacyPage from './pages/PrivacyPage.jsx';
+import RequireAuth from './auth/RequireAuth.jsx';
 
 export default function App() {
   return (
@@ -27,10 +28,10 @@ export default function App() {
       <main className="container">
         <Routes>
           <Route path="/" element={<ListingsPage />} />
-          <Route path="/listings/new" element={<ListingFormPage />} />
+          <Route path="/listings/new" element={<RequireAuth><ListingFormPage /></RequireAuth>} />
           <Route path="/listings/:id" element={<ListingDetailPage />} />
-          <Route path="/listings/:id/edit" element={<ListingFormPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/listings/:id/edit" element={<RequireAuth><ListingFormPage /></RequireAuth>} />
+          <Route path="/profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="*" element={<p>Page not found.</p>} />
