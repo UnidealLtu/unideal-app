@@ -39,6 +39,14 @@ main.container { padding-top: 24px; padding-bottom: 48px; }
 .footer a { color: #6b7280; }
 .footer a:hover { color: #1f2933; }
 
+.footer .container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
 input, select, textarea { font: inherit; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; }
 button, .button { font: inherit; padding: 8px 14px; border: none; border-radius: 6px; background: #2563eb; color: #fff; cursor: pointer; display: inline-block; }
 button:hover, .button:hover { background: #1d4ed8; }
