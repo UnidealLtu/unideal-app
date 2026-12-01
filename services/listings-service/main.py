@@ -2,21 +2,27 @@
 from io import BytesIO
 from pathlib import Path
 from uuid import uuid4
-
-from fastapi import File, UploadFile
-from fastapi.staticfiles import StaticFiles
-from PIL import Image, ImageOps, UnidentifiedImageError
-
+from datetime import datetime
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi import (
+    FastAPI,
+    Depends,
+    HTTPException,
+    File,
+    UploadFile,
+    status,
+)
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from database import Base, engine, get_db
 from models import Listing
-from datetime import datetime
+from auth import get_current_user
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -26,8 +32,9 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="UniDeal Listings API",
-    lifespan=lifespan
+    lifespan=lifespan,
 )
+
 
 UPLOAD_DIR = Path(__file__).resolve().parent / "uploads"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
@@ -35,8 +42,9 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 app.mount(
     "/uploads",
     StaticFiles(directory=str(UPLOAD_DIR)),
-    name="uploads"
+    name="uploads",
 )
+
 
 class ListingCreate(BaseModel):
     title: str = Field(min_length=1, max_length=150)
@@ -46,7 +54,8 @@ class ListingCreate(BaseModel):
     category: str = Field(default="Other", max_length=50)
     imageUrl: str | None = Field(default=None, max_length=500)
 
-    # Seller information
+    # Kept for compatibility with the current frontend.
+    # These values are NOT trusted when creating or updating listings.
     sellerId: str | None = Field(default=None, max_length=100)
     sellerName: str | None = Field(default=None, max_length=150)
     sellerEmail: str | None = Field(default=None, max_length=254)
@@ -59,8 +68,18 @@ class ListingRead(ListingCreate):
     model_config = ConfigDict(from_attributes=True)
 
 
+SELLER_FIELDS = {"sellerId", "sellerName", "sellerEmail"}
 
-# GET: Retrieve all listings
+
+def check_listing_owner(listing: Listing, user: dict):
+    if listing.sellerId != user["sub"]:
+        raise HTTPException(
+            status_code=403,
+            detail="You are not allowed to modify this listing",
+        )
+
+
+# GET: Retrieve all listings (public)
 @app.get("/api/listings", response_model=list[ListingRead])
 def get_listings(db: Session = Depends(get_db)):
     return db.scalars(
@@ -68,31 +87,48 @@ def get_listings(db: Session = Depends(get_db)):
     ).all()
 
 
-# GET: Retrieve a specific listing
+# GET: Retrieve a specific listing (public)
 @app.get("/api/listings/{listing_id}", response_model=ListingRead)
-def get_listing(listing_id: int, db: Session = Depends(get_db)):
+def get_listing(
+    listing_id: int,
+    db: Session = Depends(get_db),
+):
     listing = db.get(Listing, listing_id)
 
     if listing is None:
         raise HTTPException(
             status_code=404,
-            detail="Listing not found"
+            detail="Listing not found",
         )
 
     return listing
 
 
-# POST: Create a new listing
+# POST: Create a listing (login required)
 @app.post(
     "/api/listings",
     response_model=ListingRead,
-    status_code=status.HTTP_201_CREATED
+    status_code=status.HTTP_201_CREATED,
 )
 def create_listing(
     listing: ListingCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user),
 ):
-    new_listing = Listing(**listing.model_dump())
+    listing_data = listing.model_dump(
+        exclude=SELLER_FIELDS
+    )
+
+    new_listing = Listing(
+        **listing_data,
+        sellerId=user["sub"],
+        sellerName=(
+            user.get("name")
+            or user.get("preferred_username")
+            or "User"
+        )[:150],
+        sellerEmail=(user.get("email") or None),
+    )
 
     db.add(new_listing)
     db.commit()
@@ -101,22 +137,33 @@ def create_listing(
     return new_listing
 
 
-# PUT: Update an existing listing
-@app.put("/api/listings/{listing_id}", response_model=ListingRead)
+# PUT: Update a listing (owner only)
+@app.put(
+    "/api/listings/{listing_id}",
+    response_model=ListingRead,
+)
 def update_listing(
     listing_id: int,
     updated_data: ListingCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user),
 ):
     listing = db.get(Listing, listing_id)
 
     if listing is None:
         raise HTTPException(
             status_code=404,
-            detail="Listing not found"
+            detail="Listing not found",
         )
 
-    for field, value in updated_data.model_dump().items():
+    check_listing_owner(listing, user)
+
+    # Never allow users to change listing ownership.
+    changes = updated_data.model_dump(
+        exclude=SELLER_FIELDS
+    )
+
+    for field, value in changes.items():
         setattr(listing, field, value)
 
     db.commit()
@@ -125,30 +172,37 @@ def update_listing(
     return listing
 
 
-# DELETE: Remove a listing
+# DELETE: Remove a listing (owner only)
 @app.delete(
     "/api/listings/{listing_id}",
-    status_code=status.HTTP_204_NO_CONTENT
+    status_code=status.HTTP_204_NO_CONTENT,
 )
 def delete_listing(
     listing_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user),
 ):
     listing = db.get(Listing, listing_id)
 
     if listing is None:
         raise HTTPException(
             status_code=404,
-            detail="Listing not found"
+            detail="Listing not found",
         )
+
+    check_listing_owner(listing, user)
 
     db.delete(listing)
     db.commit()
 
 
+# POST: Upload an image (login required)
 @app.post("/api/images", status_code=201)
-async def upload_image(file: UploadFile = File(...)):
-    max_size = 5 * 1024 * 1024  # 5 MB
+async def upload_image(
+    file: UploadFile = File(...),
+    user: dict = Depends(get_current_user),
+):
+    max_size = 5 * 1024 * 1024
 
     try:
         contents = await file.read(max_size + 1)
@@ -158,7 +212,7 @@ async def upload_image(file: UploadFile = File(...)):
     if len(contents) > max_size:
         raise HTTPException(
             status_code=413,
-            detail="Image must be smaller than 5 MB"
+            detail="Image must be smaller than 5 MB",
         )
 
     try:
@@ -166,32 +220,38 @@ async def upload_image(file: UploadFile = File(...)):
             if original.format not in {"JPEG", "PNG", "WEBP"}:
                 raise HTTPException(
                     status_code=400,
-                    detail="Only JPG, PNG and WebP are supported"
+                    detail="Only JPG, PNG and WebP are supported",
                 )
 
             if original.width * original.height > 20_000_000:
                 raise HTTPException(
                     status_code=413,
-                    detail="Image dimensions are too large"
+                    detail="Image dimensions are too large",
                 )
 
-            # Correct orientation and reduce large images
             image = ImageOps.exif_transpose(original)
             image.thumbnail((1600, 1600))
 
-            # Convert to JPEG with a white background
             rgba = image.convert("RGBA")
             jpg = Image.new("RGB", rgba.size, "white")
             jpg.paste(rgba, mask=rgba.getchannel("A"))
 
             filename = f"{uuid4().hex}.jpg"
-            jpg.save(UPLOAD_DIR / filename, "JPEG", quality=85)
+            jpg.save(
+                UPLOAD_DIR / filename,
+                "JPEG",
+                quality=85,
+            )
 
-    except (UnidentifiedImageError, OSError, ValueError,
-            Image.DecompressionBombError):
+    except (
+        UnidentifiedImageError,
+        OSError,
+        ValueError,
+        Image.DecompressionBombError,
+    ):
         raise HTTPException(
             status_code=400,
-            detail="Invalid image file"
+            detail="Invalid image file",
         )
 
     return {
