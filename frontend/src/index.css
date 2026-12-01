@@ -25,6 +25,7 @@ main.container { padding-top: 24px; padding-bottom: 48px; }
 .navbar nav .nav-user { margin-left: 20px; color: #fff; font-weight: 600; }
 .navbar nav .nav-button { margin-left: 20px; padding: 0; background: none; color: rgba(255, 255, 255, 0.85); }
 .navbar nav .nav-button:hover { background: none; color: #fff; }
+.navbar nav .nav-profile { margin-left: 56px; }
 
 .categories { background: #fff; border-bottom: 1px solid #e5e7eb; }
 .categories-inner { display: flex; gap: 24px; height: 44px; align-items: center; overflow-x: auto; white-space: nowrap; }
@@ -36,6 +37,7 @@ main.container { padding-top: 24px; padding-bottom: 48px; }
   .nav-inner { flex-wrap: wrap; height: auto; padding-top: 10px; padding-bottom: 10px; gap: 10px; }
   .nav-search { order: 3; flex-basis: 100%; max-width: none; }
   .navbar nav a, .navbar nav .nav-user, .navbar nav .nav-button { margin-left: 14px; }
+  .navbar nav .nav-profile { margin-left: 28px; }
 }
 
 .footer { background: #fff; border-top: 1px solid #e5e7eb; padding: 20px 0; }
