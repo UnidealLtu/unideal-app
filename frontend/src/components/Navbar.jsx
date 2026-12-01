@@ -35,7 +35,6 @@ export default function Navbar() {
         <nav>
           <NavLink to="/" end>Browse</NavLink>
           <NavLink to="/listings/new">Sell</NavLink>
-          <NavLink to="/profile">Profile</NavLink>
           {authenticated ? (
             <>
               <span className="nav-user">{username}</span>
@@ -44,6 +43,8 @@ export default function Navbar() {
           ) : (
             <button type="button" className="nav-button" onClick={() => login()}>Log in</button>
           )}
+          {/* Profile sits on its own at the far right */}
+          <NavLink to="/profile" className="nav-profile">Profile</NavLink>
         </nav>
       </div>
     </header>
