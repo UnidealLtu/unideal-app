@@ -23,7 +23,9 @@ export default function Navbar() {
   return (
     <header className="navbar">
       <div className="container nav-inner">
-        <NavLink to="/" className="brand">Unideal</NavLink>
+        <NavLink to="/" className="brand">
+        <img src="/logo.png" alt="UniDeal - startsida" width = {40} />
+        </NavLink>
         <form className="nav-search" role="search" onSubmit={handleSubmit}>
           <input
             type="search"
