@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import ListingCard from '../components/ListingCard.jsx';
 import { getListing, getListingsBySeller } from '../services/listingService.js';
@@ -6,6 +7,7 @@ import { getProfile, updateProfile, getFavoriteIds, toggleFavorite } from '../se
 
 export default function ProfilePage() {
   const { authenticated, logout } = useAuth();
+  const { hash } = useLocation();
   const [profile, setProfile] = useState(null);
   const [myListings, setMyListings] = useState([]);
   const [saved, setSaved] = useState([]);
@@ -23,6 +25,11 @@ export default function ProfilePage() {
     getFavoriteIds().then(loadSaved);
   }, []);
 
+  // Scroll to #my-listings / #saved when opened from the user menu.
+  useEffect(() => {
+    if (profile && hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [profile, hash]);
+
   if (!profile) return <p>Loading...</p>;
 
   const set = (field) => (e) => setProfile({ ...profile, [field]: e.target.value });
@@ -36,7 +43,7 @@ export default function ProfilePage() {
 
   return (
     <div className="profile-columns">
-      <section>
+      <section id="my-listings">
         <h2>My listings ({myListings.length})</h2>
         {myListings.length === 0 ? (
           <p className="muted">You have not listed anything yet.</p>
@@ -45,7 +52,7 @@ export default function ProfilePage() {
         )}
       </section>
 
-      <section>
+      <section id="saved">
         <h2>Saved listings ({saved.length})</h2>
         {saved.length === 0 ? (
           <p className="muted">No saved listings.</p>

@@ -7,6 +7,7 @@ const AuthContext = createContext(null);
 const readState = () => ({
   authenticated: Boolean(keycloak.authenticated),
   username: keycloak.tokenParsed?.preferred_username ?? null,
+  email: keycloak.tokenParsed?.email ?? null,
 });
 
 export function AuthProvider({ children }) {

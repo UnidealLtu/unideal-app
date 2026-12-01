@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { NavLink, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { browseUrl } from '../services/listingService.js';
+import UserMenu from './UserMenu.jsx';
 
 export default function Navbar() {
   const navigate = useNavigate();
-  const { authenticated, username, login } = useAuth();
+  const { authenticated, login } = useAuth();
   const [searchParams] = useSearchParams();
   const [search, setSearch] = useState(searchParams.get('search') || '');
 
@@ -36,12 +37,10 @@ export default function Navbar() {
           <NavLink to="/" end>Browse</NavLink>
           <NavLink to="/listings/new">Sell</NavLink>
           {authenticated ? (
-            <span className="nav-user">{username}</span>
+            <UserMenu />
           ) : (
             <button type="button" className="nav-button" onClick={() => login()}>Log in</button>
           )}
-          {/* Profile sits on its own at the far right */}
-          <NavLink to="/profile" className="nav-profile">Profile</NavLink>
         </nav>
       </div>
     </header>
