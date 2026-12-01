@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
+import { useAuth } from '../auth/AuthContext.jsx';
 import ListingCard from '../components/ListingCard.jsx';
 import { getListing, getListingsBySeller } from '../services/listingService.js';
 import { getProfile, updateProfile, getFavoriteIds, toggleFavorite } from '../services/profileService.js';
 
 export default function ProfilePage() {
+  const { authenticated, logout } = useAuth();
   const [profile, setProfile] = useState(null);
   const [myListings, setMyListings] = useState([]);
   const [saved, setSaved] = useState([]);
@@ -62,6 +64,7 @@ export default function ProfilePage() {
           <label>Email<input type="email" value={profile.email} onChange={set('email')} /></label>
           <label>Location<input value={profile.location} onChange={set('location')} /></label>
           <button type="submit">Save profile</button>
+          {authenticated && <button type="button" className="danger" onClick={logout}>Log out</button>}
         </form>
       </section>
     </div>

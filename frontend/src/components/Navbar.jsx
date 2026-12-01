@@ -5,7 +5,7 @@ import { browseUrl } from '../services/listingService.js';
 
 export default function Navbar() {
   const navigate = useNavigate();
-  const { authenticated, username, login, logout } = useAuth();
+  const { authenticated, username, login } = useAuth();
   const [searchParams] = useSearchParams();
   const [search, setSearch] = useState(searchParams.get('search') || '');
 
@@ -36,10 +36,7 @@ export default function Navbar() {
           <NavLink to="/" end>Browse</NavLink>
           <NavLink to="/listings/new">Sell</NavLink>
           {authenticated ? (
-            <>
-              <span className="nav-user">{username}</span>
-              <button type="button" className="nav-button" onClick={logout}>Log out</button>
-            </>
+            <span className="nav-user">{username}</span>
           ) : (
             <button type="button" className="nav-button" onClick={() => login()}>Log in</button>
           )}
