@@ -6,7 +6,7 @@ main.container { padding-top: 24px; padding-bottom: 48px; }
 .muted { color: #6b7280; }
 
 /* Top banner colour. Change --nav-bg to tell environments apart (e.g. red = dev). */
-:root { --nav-bg: #dc2626; }
+:root { --nav-bg: #ff3131; }
 .navbar { background: var(--nav-bg); }
 .app { min-height: 100vh; display: flex; flex-direction: column; }
 .app main { flex: 1; width: 100%; }
@@ -14,7 +14,7 @@ main.container { padding-top: 24px; padding-bottom: 48px; }
 /* Header + category row stay at the top while scrolling. */
 .site-header { position: sticky; top: 0; z-index: 10; }
 
-.nav-inner { display: flex; justify-content: space-between; align-items: center; gap: 16px; height: 56px; }
+.nav-inner { display: flex; justify-content: space-between; align-items: center; gap: 16px; height: 64px; }
 .nav-search { flex: 1; max-width: 520px; }
 .nav-search input { width: 100%; border-color: transparent; }
 .brand { font-weight: 700; font-size: 1.25rem; color: #fff; }
@@ -36,8 +36,8 @@ main.container { padding-top: 24px; padding-bottom: 48px; }
 .user-menu-header .muted { font-size: 0.875rem; }
 .navbar .user-menu-dropdown a, .user-menu-logout { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0; padding: 10px 16px; border-radius: 0; background: none; color: #1f2933; text-align: left; }
 .navbar .user-menu-dropdown a:hover, .user-menu-logout:hover { background: #f3f4f6; color: #1f2933; }
-.user-menu-logout { color: #dc2626; border-top: 1px solid #e5e7eb; margin-top: 6px; }
-.user-menu-logout:hover { color: #dc2626; }
+.user-menu-logout { color: #ff3131; border-top: 1px solid #e5e7eb; margin-top: 6px; }
+.user-menu-logout:hover { color: #ff3131; }
 
 .categories { background: #fff; border-bottom: 1px solid #e5e7eb; }
 .categories-inner { display: flex; gap: 24px; height: 44px; align-items: center; overflow-x: auto; white-space: nowrap; }
@@ -65,7 +65,7 @@ main.container { padding-top: 24px; padding-bottom: 48px; }
 input, select, textarea { font: inherit; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; }
 button, .button { font: inherit; padding: 8px 14px; border: none; border-radius: 6px; background: #2563eb; color: #fff; cursor: pointer; display: inline-block; }
 button:hover, .button:hover { background: #1d4ed8; }
-button.danger { background: #dc2626; }
+button.danger { background: #ff3131; }
 
 .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px; }
 @media (max-width: 900px) { .grid { grid-template-columns: repeat(3, 1fr); } }
@@ -78,7 +78,7 @@ button.danger { background: #dc2626; }
 .card-title { font-weight: 600; }
 .price { color: #059669; }
 .price.big { font-size: 1.5rem; font-weight: 700; margin: 4px 0; }
-.fav { background: none; color: #dc2626; font-size: 1.2rem; padding: 0 4px; }
+.fav { background: none; color: #ff3131; font-size: 1.2rem; padding: 0 4px; }
 .fav:hover { background: none; }
 
 .form { display: flex; flex-direction: column; gap: 12px; max-width: 500px; }
