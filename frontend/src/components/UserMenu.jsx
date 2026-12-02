@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
+import useDropdown from '../hooks/useDropdown.js';
 
 const icon = (d) => (
   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -16,23 +16,7 @@ const items = [
 
 export default function UserMenu() {
   const { username, email, logout } = useAuth();
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-  const location = useLocation();
-
-  // Close when navigating, clicking outside or pressing Escape.
-  useEffect(() => setOpen(false), [location]);
-  useEffect(() => {
-    if (!open) return;
-    const onClick = (e) => !ref.current.contains(e.target) && setOpen(false);
-    const onKey = (e) => e.key === 'Escape' && setOpen(false);
-    document.addEventListener('mousedown', onClick);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onClick);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
+  const { open, setOpen, ref } = useDropdown();
 
   const avatar = <span className="avatar">{username[0].toUpperCase()}</span>;
 
@@ -43,7 +27,7 @@ export default function UserMenu() {
         {username}
       </button>
       {open && (
-        <div className="user-menu-dropdown">
+        <div className="dropdown user-menu-dropdown">
           <div className="user-menu-header">
             {avatar}
             <div>

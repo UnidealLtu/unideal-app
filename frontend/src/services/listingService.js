@@ -12,12 +12,20 @@ export function formatPrice(price) {
   return priceFormat.format(Number(price));
 }
 
+// Alphabetical, with "Other" last as the catch-all.
 export const CATEGORIES = [
-  'Books',
-  'Electronics',
-  'Home',
+  'Animals & Supplies',
   'Clothing',
+  'Collectibles',
+  'Electronics',
+  'Furniture & Decor',
+  'Hobbies',
+  'Home & Household',
+  'Housing & Real Estate',
+  'Literature',
+  'Services',
   'Sports',
+  'Vehicles',
   'Other',
 ];
 
@@ -58,7 +66,7 @@ function jsonListing(method, data) {
       description: data.description ?? '',
       price: Number(data.price),
       location: data.location,
-      category: data.category || 'Other',
+      category: data.category,
       imageUrl: data.imageUrl || null,
 
       // Seller information from profile
