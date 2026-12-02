@@ -3,6 +3,7 @@ import { NavLink, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { browseUrl } from '../services/listingService.js';
 import UserMenu from './UserMenu.jsx';
+import CategoryMenu from './CategoryMenu.jsx';
 
 export default function Navbar() {
   const navigate = useNavigate();
@@ -26,6 +27,7 @@ export default function Navbar() {
         <NavLink to="/" className="brand">
         <img src="/logo.png" alt="UniDeal - startsida" width = {56} />
         </NavLink>
+        <CategoryMenu />
         <form className="nav-search" role="search" onSubmit={handleSubmit}>
           <input
             type="search"
