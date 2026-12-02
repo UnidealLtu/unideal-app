@@ -1,38 +1,48 @@
-# CI workflows
+CI/CD Workflows
 
-`frontend-ci.yml` builds, smoke-tests and publishes the frontend image to GHCR on frontend changes to main or manual dispatch. It tags the image with the full application commit SHA. GitOps promotion is manual for now; see DEPLOYMENT.md in the repository root.
+UniDeal uses GitHub Actions to automate testing, building, and publishing Docker images to GitHub Container Registry.
 
-## Listings Service Tests
+1. Frontend Build and Publish
 
-**Workflow:** `listings-tests.yml`
+Workflow: frontend-image.yml
 
-The workflow consists of two jobs: `test` and `publish`.
+This workflow builds and publishes the React frontend Docker image.
 
-### 1. Test
+It runs automatically when changes to frontend/ or the workflow file are pushed to main. It can also be triggered manually.
 
-The `test` job runs automatically on every push and pull request.
+The workflow:
 
-It uses Python 3.12 and pytest to run automated tests for the FastAPI Listings Service. Code coverage is measured using pytest-cov, with a minimum requirement of **50%**.
+Checks out the repository.
 
-Tests use a temporary SQLite database instead of PostgreSQL.
+Builds the Docker image using frontend/Dockerfile.
 
-### 2. Build and Publish
+Publishes the image to GHCR with the full commit SHA.
 
-The `publish` job runs only when changes are pushed to `main` and all tests pass.
+Docker image: ghcr.io/unidealltu/unideal-frontend:sha-<commit-sha>
 
-It builds the Listings Service Docker image and publishes it to GitHub Container Registry (GHCR).
 
-Images receive two tags:
+2. Listings Service Tests and Publish
 
-- `latest` – Most recently published version.
-- `sha-<commit-sha>` – Version linked to a specific commit.
+Workflow: listings-tests.yml
 
-**Docker image:** `ghcr.io/<github-owner>/unideal-listings-service`
+This workflow consists of two jobs: test and publish.
 
-## CI/CD Pipeline
+Test
 
-The workflow automatically tests code and publishes Docker images to GHCR.
+Runs on every push and pull request.
 
-These images are used for deployment to Kubernetes through Helm and Argo CD.
+The workflow uses Python 3.12 and pytest to test the FastAPI Listings Service. Tests use a temporary SQLite database instead of PostgreSQL.
 
-Automatic updates to the GitOps repository have not yet been implemented.
+Code coverage is measured using pytest-cov, with a minimum requirement of 50%.
+
+Build and Publish
+
+Runs only after successful tests on a push to main.
+
+The workflow builds the Listings Service Docker image and publishes it to GHCR with two tags:
+
+latest – Most recently published version.
+
+sha-<commit-sha> – Version linked to a specific commit.
+
+Docker image: ghcr.io/unidealltu/unideal-listings-service
