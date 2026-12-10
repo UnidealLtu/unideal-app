@@ -71,11 +71,33 @@ class ListingRead(ListingCreate):
 SELLER_FIELDS = {"sellerId", "sellerName", "sellerEmail"}
 
 
+# Check editing permissions.
+# The listing owner or a listings-admin can edit a listing.
 def check_listing_owner(listing: Listing, user: dict):
-    if listing.sellerId != user["sub"]:
+    roles = user.get("realm_access", {}).get("roles", [])
+
+    is_admin = "listings-admin" in roles
+    is_owner = listing.sellerId == user["sub"]
+
+    if not is_owner and not is_admin:
         raise HTTPException(
             status_code=403,
             detail="You are not allowed to modify this listing",
+        )
+
+
+# Check deletion permissions.
+# The listing owner or a listings-admin can delete a listing.
+def check_listing_delete_permission(listing: Listing, user: dict):
+    roles = user.get("realm_access", {}).get("roles", [])
+
+    is_admin = "listings-admin" in roles
+    is_owner = listing.sellerId == user["sub"]
+
+    if not is_owner and not is_admin:
+        raise HTTPException(
+            status_code=403,
+            detail="You are not allowed to delete this listing",
         )
 
 
@@ -137,7 +159,7 @@ def create_listing(
     return new_listing
 
 
-# PUT: Update a listing (owner only)
+# PUT: Update a listing (owner or admin)
 @app.put(
     "/api/listings/{listing_id}",
     response_model=ListingRead,
@@ -156,6 +178,7 @@ def update_listing(
             detail="Listing not found",
         )
 
+    # Allow editing by the owner or a listings-admin.
     check_listing_owner(listing, user)
 
     # Never allow users to change listing ownership.
@@ -172,8 +195,11 @@ def update_listing(
     return listing
 
 
-# DELETE: Remove a listing (owner only)
-@app.delete("/api/listings/{listing_id}", status_code=status.HTTP_204_NO_CONTENT,)
+# DELETE: Remove a listing (owner or admin)
+@app.delete(
+    "/api/listings/{listing_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
 def delete_listing(
     listing_id: int,
     db: Session = Depends(get_db),
@@ -187,13 +213,8 @@ def delete_listing(
             detail="Listing not found",
         )
 
-    if listing.sellerId != user["sub"]:
-        raise HTTPException(
-            status_code=403,
-            detail="You are not allowed to delete this listing"
-        )
-
-    check_listing_owner(listing, user)
+    # Allow deletion by the owner or a listings-admin.
+    check_listing_delete_permission(listing, user)
 
     db.delete(listing)
     db.commit()
