@@ -1,27 +1,8 @@
-// Profile service (frontend client).
-// Profile info + saved (favorite) listings, for a future favorites-service.
+// Saved (favorite) listings, for a future favorites-service.
 // For now data lives in localStorage. Swap these for fetch() calls later.
+// User identity comes from Keycloak (see auth/AuthContext.jsx).
 
-const PROFILE_KEY = 'unideal.profile';
 const FAV_KEY = 'unideal.favorites';
-
-const defaultProfile = {
-  id: 'demo-user',
-  name: 'Demo User',
-  email: 'demo@example.com',
-  location: 'Luleå',
-};
-
-export async function getProfile() {
-  const raw = localStorage.getItem(PROFILE_KEY);
-  return raw ? JSON.parse(raw) : defaultProfile;
-}
-
-export async function updateProfile(data) {
-  const profile = { ...(await getProfile()), ...data };
-  localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
-  return profile;
-}
 
 export async function getFavoriteIds() {
   return JSON.parse(localStorage.getItem(FAV_KEY) || '[]');

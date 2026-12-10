@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import keycloak from '../keycloak.js';
+import { useAuth } from '../auth/AuthContext.jsx';
 
 import {
   getListing,
@@ -11,7 +12,6 @@ import {
 } from '../services/listingService.js';
 
 import {
-  getProfile,
   getFavoriteIds,
   toggleFavorite
 } from '../services/profileService.js';
@@ -19,9 +19,9 @@ import {
 export default function ListingDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { authenticated, sub } = useAuth();
 
   const [listing, setListing] = useState(undefined);
-  const [profile, setProfile] = useState(null);
   const [favorites, setFavorites] = useState([]);
   const [error, setError] = useState('');
 
@@ -40,35 +40,19 @@ export default function ListingDetailPage() {
         if (active) setError('Could not load listing.');
       });
 
-    // Check if user is logged in
-    getProfile()
-      .then(async (user) => {
-        if (!active) return;
-
-        setProfile(user ?? null);
-
-        if (user) {
-          try {
-            const favoriteIds = await getFavoriteIds();
-            if (active) setFavorites(favoriteIds);
-          } catch {
-            if (active) setFavorites([]);
-          }
-        } else {
-          setFavorites([]);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setProfile(null);
-          setFavorites([]);
-        }
-      });
+    // Favorites are only available to logged-in users
+    if (authenticated) {
+      getFavoriteIds()
+        .then((favoriteIds) => active && setFavorites(favoriteIds))
+        .catch(() => active && setFavorites([]));
+    } else {
+      setFavorites([]);
+    }
 
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, authenticated]);
 
   if (error) return <p>{error}</p>;
   if (listing === undefined) return <p>Loading...</p>;
@@ -82,9 +66,7 @@ export default function ListingDetailPage() {
   }
 
   // Check if the logged-in user owns the listing
-  const isOwner =
-    keycloak.authenticated === true &&
-    listing.sellerId === keycloak.tokenParsed?.sub;
+  const isOwner = authenticated && Boolean(sub) && listing.sellerId === sub;
 
   // Check if the logged-in user has the listings-admin role
   const isAdmin =
@@ -100,7 +82,7 @@ export default function ListingDetailPage() {
   const isFavorite = favorites.includes(listing.id);
 
   const handleFavorite = async () => {
-    if (!profile) return;
+    if (!authenticated) return;
 
     try {
       const updatedFavorites = await toggleFavorite(listing.id);
@@ -137,7 +119,7 @@ export default function ListingDetailPage() {
         />
 
         {/* Favorite button for logged-in users, not on their own listing */}
-        {!isOwner && (profile ? (
+        {!isOwner && (authenticated ? (
           <button
             className="favorite-button"
             onClick={handleFavorite}
