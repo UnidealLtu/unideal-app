@@ -14,10 +14,11 @@ main.container { padding-top: 24px; padding-bottom: 48px; }
 /* Header stays at the top while scrolling. */
 .site-header { position: sticky; top: 0; z-index: 10; }
 
-.nav-inner { display: flex; justify-content: space-between; align-items: center; gap: 16px; height: 64px; }
+.nav-inner { display: flex; justify-content: space-between; align-items: center; gap: 16px; height: 96px; }
 .nav-search { flex: 1; max-width: 520px; }
 .nav-search input { width: 100%; border-color: transparent; }
-.brand { font-weight: 700; font-size: 1.25rem; color: #fff; }
+.brand { font-weight: 700; font-size: 1.25rem; color: #fff; flex-shrink: 0; }
+.brand img { display: block; height: 80px; width: auto; }
 .navbar nav a { margin-left: 20px; color: rgba(255, 255, 255, 0.85); }
 .navbar nav a:hover { color: #fff; }
 .navbar nav a.active { color: #fff; font-weight: 600; text-decoration: underline; text-underline-offset: 6px; }
@@ -54,6 +55,7 @@ main.container { padding-top: 24px; padding-bottom: 48px; }
 @media (max-width: 640px) {
   .nav-inner { flex-wrap: wrap; height: auto; padding-top: 10px; padding-bottom: 10px; gap: 10px; }
   .nav-search { order: 3; flex-basis: 100%; max-width: none; }
+  .brand img { height: 56px; }
   .navbar nav a, .navbar nav .nav-button, .user-menu { margin-left: 14px; }
 }
 
@@ -94,11 +96,10 @@ button.danger { background: #ff3131; }
 .form label { display: flex; flex-direction: column; gap: 4px; font-weight: 500; }
 .preview { max-width: 240px; border-radius: 6px; }
 
-.profile { background: #fff; padding: 20px; border-radius: 8px; margin-top: 20px; }
-.profile-columns { display: grid; grid-template-columns: 1fr 1fr 260px; gap: 32px; align-items: start; }
-.profile-columns section { scroll-margin-top: 120px; } /* clear the sticky header */
+.profile-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
+.profile-columns section { scroll-margin-top: 130px; } /* clear the sticky header */
 .profile-columns .grid { grid-template-columns: repeat(2, 1fr); }
-@media (max-width: 700px) { .profile-columns { grid-template-columns: 1fr; } .profile { order: -1; } }
+@media (max-width: 700px) { .profile-columns { grid-template-columns: 1fr; } }
 
 /* Listing detail layout */
 .detail {

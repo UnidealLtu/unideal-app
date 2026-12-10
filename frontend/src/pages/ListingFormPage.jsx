@@ -7,9 +7,8 @@ import {
   updateListing,
   uploadListingImage
 } from '../services/listingService.js';
-import { getProfile } from '../services/profileService.js';
 
-const empty = { title: '', description: '', price: '', category: CATEGORIES[0], imageUrl: '' };
+const empty = { title: '', description: '', price: '', category: CATEGORIES[0], location: '', imageUrl: '' };
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -50,6 +49,7 @@ export default function ListingFormPage() {
           description: listing.description ?? '',
           price: String(listing.price),
           category: listing.category ?? CATEGORIES[0],
+          location: listing.location ?? '',
           imageUrl: listing.imageUrl ?? ''
         });
       })
@@ -97,11 +97,8 @@ export default function ListingFormPage() {
     setSaving(true);
 
     try {
-      // Seller information comes from the profile
-      const profile = await getProfile();
-      if (!profile?.id || !profile.name || !profile.email || !profile.location) {
-        throw new Error('Complete your profile before publishing a listing.');
-      }
+      const location = form.location.trim();
+      if (!location) throw new Error('Please enter a location.');
 
       // Upload image if the user selected a new one
       const imageUrl = imageFile ? await uploadListingImage(imageFile) : form.imageUrl || null;
@@ -112,10 +109,8 @@ export default function ListingFormPage() {
         price: Number(form.price),
         category: form.category,
         imageUrl,
-        location: profile.location,
-        sellerId: profile.id,
-        sellerName: profile.name,
-        sellerEmail: profile.email
+        location
+        // Seller id, name and email are set by the backend from the Keycloak token.
       };
 
       if (id) {
@@ -159,6 +154,11 @@ export default function ListingFormPage() {
         <select value={form.category} onChange={set('category')}>
           {CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}
         </select>
+      </label>
+
+      <label>
+        Location
+        <input required maxLength={100} placeholder="e.g. Luleå" value={form.location} onChange={set('location')} />
       </label>
 
       <label>

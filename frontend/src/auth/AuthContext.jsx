@@ -6,6 +6,8 @@ const AuthContext = createContext(null);
 
 const readState = () => ({
   authenticated: Boolean(keycloak.authenticated),
+  sub: keycloak.tokenParsed?.sub ?? null,
+  name: keycloak.tokenParsed?.name ?? null,
   username: keycloak.tokenParsed?.preferred_username ?? null,
   email: keycloak.tokenParsed?.email ?? null,
 });
