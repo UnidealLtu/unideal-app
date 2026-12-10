@@ -173,10 +173,7 @@ def update_listing(
 
 
 # DELETE: Remove a listing (owner only)
-@app.delete(
-    "/api/listings/{listing_id}",
-    status_code=status.HTTP_204_NO_CONTENT,
-)
+@app.delete("/api/listings/{listing_id}", status_code=status.HTTP_204_NO_CONTENT,)
 def delete_listing(
     listing_id: int,
     db: Session = Depends(get_db),
@@ -190,10 +187,18 @@ def delete_listing(
             detail="Listing not found",
         )
 
+    if listing.sellerId != user["sub"]:
+        raise HTTPException(
+            status_code=403,
+            detail="You are not allowed to delete this listing"
+        )
+
     check_listing_owner(listing, user)
 
     db.delete(listing)
     db.commit()
+
+    return None
 
 
 # POST: Upload an image (login required)
