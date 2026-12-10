@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import keycloak from '../keycloak.js';
+
 import {
   getListing,
   deleteListing,
   formatPrice,
   PLACEHOLDER_IMAGE
 } from '../services/listingService.js';
+
 import {
   getProfile,
   getFavoriteIds,
@@ -77,7 +80,11 @@ export default function ListingDetailPage() {
     );
   }
 
-  const isOwner = profile && listing.sellerId === profile.id;
+  // Check ownership using the logged-in Keycloak user ID
+  const isOwner =
+    keycloak.authenticated === true &&
+    listing.sellerId === keycloak.tokenParsed?.sub;
+
   const isFavorite = favorites.includes(listing.id);
 
   const handleFavorite = async () => {
@@ -93,6 +100,8 @@ export default function ListingDetailPage() {
   };
 
   const handleDelete = async () => {
+    if (!isOwner) return;
+
     if (!window.confirm('Delete this listing?')) return;
 
     try {
@@ -109,7 +118,10 @@ export default function ListingDetailPage() {
       {/* Left column: Image and favorite button */}
       <div className="detail-image-section">
 
-        <img src={listing.imageUrl || PLACEHOLDER_IMAGE} alt={listing.title} />
+        <img
+          src={listing.imageUrl || PLACEHOLDER_IMAGE}
+          alt={listing.title}
+        />
 
         {/* Favorite button for logged-in users, not on their own listing */}
         {!isOwner && (profile ? (
@@ -172,7 +184,7 @@ export default function ListingDetailPage() {
           </p>
         )}
 
-        {/* Edit and delete for listing owner */}
+        {/* Edit and delete for listing owner only */}
         {isOwner && (
           <div className="actions">
 
