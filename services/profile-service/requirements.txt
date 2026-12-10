@@ -1,0 +1,6 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+psycopg[binary]
+python-dotenv
+PyJWT[crypto]>=2.10,<3

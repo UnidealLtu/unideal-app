@@ -1,0 +1,48 @@
+
+name: Build and publish Profile Service
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "services/profile-service/**"
+      - ".github/workflows/profile-image.yml"
+
+  pull_request:
+    paths:
+      - "services/profile-service/**"
+      - ".github/workflows/profile-image.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-profile:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and publish Profile Service
+        uses: docker/build-push-action@v6
+        with:
+          context: ./services/profile-service
+          file: ./services/profile-service/Dockerfile
+          push: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+          tags: ghcr.io/unidealltu/unideal-profile-service:sha-${{ github.sha }}

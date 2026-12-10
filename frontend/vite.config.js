@@ -1,3 +1,4 @@
+
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -6,10 +7,19 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
+      // Profile Service
+      '/api/profile': {
+        target: 'http://127.0.0.1:8001',
+        changeOrigin: true,
+      },
+
+      // Listings Service
       '/api': {
         target: 'http://127.0.0.1:8000',
         changeOrigin: true,
       },
+
+      // Uploaded listing images
       '/uploads': {
         target: 'http://127.0.0.1:8000',
         changeOrigin: true,
