@@ -1,35 +1,83 @@
-// Profile service (frontend client).
-// Profile info + saved (favorite) listings, for a future favorites-service.
-// For now data lives in localStorage. Swap these for fetch() calls later.
+import keycloak, { initKeycloak } from '../keycloak.js';
 
-const PROFILE_KEY = 'unideal.profile';
-const FAV_KEY = 'unideal.favorites';
+const API_URL = '/api/profile';
 
-const defaultProfile = {
-  id: 'demo-user',
-  name: 'Demo User',
-  email: 'demo@example.com',
-  location: 'Luleå',
-};
+async function getAccessToken() {
+  await initKeycloak();
 
-export async function getProfile() {
-  const raw = localStorage.getItem(PROFILE_KEY);
-  return raw ? JSON.parse(raw) : defaultProfile;
+  if (!keycloak.authenticated) {
+    throw new Error('You must be logged in');
+  }
+
+  await keycloak.updateToken(30);
+
+  if (!keycloak.token) {
+    throw new Error('Missing access token');
+  }
+
+  return keycloak.token;
 }
 
-export async function updateProfile(data) {
-  const profile = { ...(await getProfile()), ...data };
-  localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
-  return profile;
+async function request(path, options = {}) {
+  const token = await getAccessToken();
+
+  const response = await fetch(`${API_URL}${path}`, {
+    ...options,
+    headers: {
+      ...options.headers,
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(
+      typeof body?.detail === 'string'
+        ? body.detail
+        : 'Profile request failed'
+    );
+  }
+
+  return response.status === 204 ? null : response.json();
 }
 
-export async function getFavoriteIds() {
-  return JSON.parse(localStorage.getItem(FAV_KEY) || '[]');
+// Retrieve current Keycloak user's profile
+export function getProfile() {
+  return request('/me');
 }
 
+// Update profile name and location
+export function updateProfile(data) {
+  return request('/me', {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      name: data.name,
+      location: data.location,
+    }),
+  });
+}
+
+// Retrieve saved listing IDs
+export function getFavoriteIds() {
+  return request('/me/favorites');
+}
+
+// Save or remove a favorite
 export async function toggleFavorite(listingId) {
-  const ids = await getFavoriteIds();
-  const next = ids.includes(listingId) ? ids.filter((id) => id !== listingId) : [...ids, listingId];
-  localStorage.setItem(FAV_KEY, JSON.stringify(next));
-  return next;
+  const id = Number(listingId);
+  const favorites = await getFavoriteIds();
+
+  const isFavorite = favorites.includes(id);
+
+  await request(
+    `/me/favorites/${encodeURIComponent(id)}`,
+    {
+      method: isFavorite ? 'DELETE' : 'PUT',
+    }
+  );
+
+  return getFavoriteIds();
 }
