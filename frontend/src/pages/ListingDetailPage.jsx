@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import keycloak from '../keycloak.js';
@@ -80,10 +81,21 @@ export default function ListingDetailPage() {
     );
   }
 
-  // Check ownership using the logged-in Keycloak user ID
+  // Check if the logged-in user owns the listing
   const isOwner =
     keycloak.authenticated === true &&
     listing.sellerId === keycloak.tokenParsed?.sub;
+
+  // Check if the logged-in user has the listings-admin role
+  const isAdmin =
+    keycloak.authenticated === true &&
+    keycloak.tokenParsed?.realm_access?.roles?.includes(
+      'listings-admin'
+    ) === true;
+
+  // Owners and admins can edit and delete listings
+  const canEdit = isOwner || isAdmin;
+  const canDelete = isOwner || isAdmin;
 
   const isFavorite = favorites.includes(listing.id);
 
@@ -100,7 +112,8 @@ export default function ListingDetailPage() {
   };
 
   const handleDelete = async () => {
-    if (!isOwner) return;
+    // Only the owner or an admin can delete
+    if (!canDelete) return;
 
     if (!window.confirm('Delete this listing?')) return;
 
@@ -184,23 +197,27 @@ export default function ListingDetailPage() {
           </p>
         )}
 
-        {/* Edit and delete for listing owner only */}
-        {isOwner && (
+        {/* Edit and Delete for listing owners and admins */}
+        {(canEdit || canDelete) && (
           <div className="actions">
 
-            <Link
-              className="button"
-              to={`/listings/${listing.id}/edit`}
-            >
-              Edit
-            </Link>
+            {canEdit && (
+              <Link
+                className="button"
+                to={`/listings/${listing.id}/edit`}
+              >
+                Edit
+              </Link>
+            )}
 
-            <button
-              className="danger"
-              onClick={handleDelete}
-            >
-              Delete
-            </button>
+            {canDelete && (
+              <button
+                className="danger"
+                onClick={handleDelete}
+              >
+                Delete
+              </button>
+            )}
 
           </div>
         )}
