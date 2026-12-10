@@ -4,7 +4,7 @@ import { PLACEHOLDER_IMAGE, formatPrice } from '../services/listingService.js';
 export default function ListingCard({ listing, isFavorite, onToggleFavorite }) {
   return (
     <div className="card">
-      <Link to={`/listings/${listing.id}`}>
+      <Link to={`/listings/${listing.id}`} className="card-image" style={{ '--bg': `url("${listing.imageUrl || PLACEHOLDER_IMAGE}")` }}>
         <img src={listing.imageUrl || PLACEHOLDER_IMAGE} alt={listing.title} />
       </Link>
       <div className="card-body">
