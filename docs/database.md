@@ -7,25 +7,100 @@ The data is structured and relational. Listings, profiles and favorites have fix
 Data integrity. Column types, NOT NULL constraints, primary keys and transactions protect against invalid or half-written data, for example a favorite saved twice or a listing without a price.
 SQL queries. Searching and filtering listings by category, title or seller is straightforward with SQL.
 Ecosystem. PostgreSQL works well with SQLAlchemy (used by both backend services), has an official Docker image, and is the database used in the course.
-Database Server and Databases
+
+### Database Server and Databases
 
 The development environment runs one PostgreSQL server, unideal-dev-postgres, in the unideal-dev namespace. It contains two databases:
 
-Database	Used by	Content
-unideal_listings	listings-service, profile-service	Listings, profiles and favorites
-keycloak	Keycloak	Users, credentials, realm and client configuration
+| Database | Used by | Content |
+|---|---|---|
+| `unideal_listings` | listings-service, profile-service | Listings, profiles and favorites |
+| `keycloak` | Keycloak | Users, credentials, realm and client configuration |
 
 Keycloak has its own database and its own database user (keycloak). Keycloak's tables are kept separate from the application data, and each component only has access to its own database (principle of least privilege).
 
 ## Entity Relationship Diagram
 
-Kommer!!
+```mermaid
+erDiagram
+    USER ||--o{ LISTING : sells
+    USER ||--o| PROFILE : has
+    USER ||--o{ FAVORITE : saves
+    LISTING ||--o{ FAVORITE : "saved as"
+    USER {
+        string sub PK
+        string username
+        string email
+    }
+    LISTING {
+        int id PK
+        string title
+        string description
+        int price
+        string location
+        string category
+        string image_url
+        string seller_id
+        string seller_name
+        string seller_email
+        timestamp created_at
+    }
+    PROFILE {
+        string user_id PK
+        string display_name
+    }
+    FAVORITE {
+        string user_id PK
+        int listing_id PK
+    }
+    
+```
 
 USER is not a table in the UniDeal database. Users are stored in Keycloak and identified by the sub claim in their access token. The UniDeal tables only store this identifier.
 
 ## Tables
 
-Kommer strax!
+### listings 
+(owned by listings-service)
+
+| Column | Type | Null | Description |
+|---|---|---|---|
+| `id` | integer | no | Primary key, generated automatically |
+| `title` | varchar(150) | no | Listing title |
+| `description` | varchar(1000) | no | Listing description |
+| `price` | integer | no | Price in SEK |
+| `location` | varchar(100) | no | Where the item is sold, entered per listing |
+| `category` | varchar(50) | no | Category, default `Other` |
+| `image_url` | varchar(500) | yes | Path to the uploaded image |
+| `seller_id` | varchar(100) | yes | Keycloak `sub` of the seller |
+| `seller_name` | varchar(150) | yes | Seller's name, taken from the access token |
+| `seller_email` | varchar(254) | yes | Seller's email, taken from the access token |
+| `created_at` | timestamptz | no | Creation time, set by the database |
+
+### unideal_profiles 
+(owned by profile-service)
+
+| Column | Type | Null | Description |
+|---|---|---|---|
+| `user_id` | varchar(100) | no | Primary key, Keycloak `sub` |
+| `display_name` | varchar(150) | yes | Optional display name chosen by the user |
+
+unideal_favorites (owned by profile-service)
+
+| Column | Type | Null | Description |
+|---|---|---|---|
+| `user_id` | varchar(100) | no | Keycloak `sub` of the user who saved the listing |
+| `listing_id` | integer | no | `id` of the saved listing |
+
+Primary key: (`user_id`, `listing_id`).
+
+### Relationships
+
+| Relationship | Cardinality | How it is stored |
+|---|---|---|
+| User sells listings | one to many | `listings.seller_id` = Keycloak `sub` |
+| User has a profile | one to zero or one | `unideal_profiles.user_id` = Keycloak `sub` |
+| User saves listings | many to many | junction table `unideal_favorites` |
 
 
 ## Design Decisions
