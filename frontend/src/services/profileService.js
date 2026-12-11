@@ -46,7 +46,7 @@ export function getProfile() {
   return request('/me');
 }
 
-// Update profile name and location
+// Update profile name
 export function updateProfile(data) {
   return request('/me', {
     method: 'PUT',
@@ -55,7 +55,6 @@ export function updateProfile(data) {
     },
     body: JSON.stringify({
       name: data.name,
-      location: data.location,
     }),
   });
 }
