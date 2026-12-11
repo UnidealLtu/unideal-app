@@ -1,11 +1,11 @@
 -- Git-manual --
 
-**Innan du börjar**
+**Börja alltid med att hämta senaste från main**
 
 git switch main
 git pull
 
-**Skapa branch**
+**När du hämtat senaste, skapa då en ny branch innan du gör några ändringar**
 
 git switch -c typ/kort-beskrivning
 Små bokstäver och bindestreck, inga å/ä/ö. Exempel: feature/produktsida
@@ -14,7 +14,7 @@ Små bokstäver och bindestreck, inga å/ä/ö. Exempel: feature/produktsida
 
 git add .
 git commit -m "Beskriv vad du gjort"
-git push (om en ny branch ska pushas för första gången, använd: git push -u origin <feature/namnet-på-branchen>)
+git push (om en branch ska pushas för första gången, använd: git push origin head)
 
 **När du är klar**
 
