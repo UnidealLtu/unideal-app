@@ -15,11 +15,11 @@ if not password:
 
 database_url = URL.create(
     drivername="postgresql+psycopg",
-    username="unideal_dev",
+    username=os.getenv("POSTGRES_USER", "unideal_dev"),
     password=password,
     host=os.getenv("POSTGRES_HOST", "localhost"),
     port=int(os.getenv("POSTGRES_PORT", "5433")),
-    database="unideal_listings",
+    database=os.getenv("POSTGRES_DB", "unideal_listings"),
 )
 
 engine = create_engine(
