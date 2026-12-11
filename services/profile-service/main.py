@@ -24,7 +24,6 @@ app = FastAPI(
 
 class ProfileUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=150)
-    location: str | None = Field(default=None, max_length=100)
 
 
 def profile_response(user, profile):
@@ -38,7 +37,6 @@ def profile_response(user, profile):
             or "User"
         ),
         "email": user.get("email", ""),
-        "location": profile.location if profile else "",
     }
 
 
@@ -69,9 +67,6 @@ def update_profile(
 
     if "name" in changes:
         profile.display_name = changes["name"]
-
-    if "location" in changes:
-        profile.location = changes["location"] or ""
 
     db.commit()
     db.refresh(profile)

@@ -7,7 +7,6 @@ class UserProfile(Base):
 
     user_id = Column(String(100), primary_key=True)
     display_name = Column(String(150), nullable=True)
-    location = Column(String(100), nullable=False, default="")
 
 
 class Favorite(Base):
