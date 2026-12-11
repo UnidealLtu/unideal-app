@@ -29,7 +29,8 @@ How the application works
 4. Listings Service handles marketplace items, while Profile Service handles profile information and favorites.
 5. The backend services read and write data in PostgreSQL. The frontend displays the responses to the user.
 
-Repository structure
+## Repository structure
+```text
 unideal-app/
 ├── .github/
 │   └── workflows/
@@ -55,6 +56,7 @@ unideal-app/
 │       ├── models.py
 │       └── Dockerfile
 └── README.md
+```
 
 The deployment process is separate from the image build:
 1. A change is pushed to the application repository.
