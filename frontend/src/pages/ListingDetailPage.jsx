@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthContext.jsx';
 
 import {
   getListing,
+  getSellerContact,
   deleteListing,
   formatPrice,
   PLACEHOLDER_IMAGE
@@ -24,6 +25,24 @@ export default function ListingDetailPage() {
   const [listing, setListing] = useState(undefined);
   const [favorites, setFavorites] = useState([]);
   const [error, setError] = useState('');
+  const [contact, setContact] = useState(null);
+
+  // Seller contact information is only available to logged-in users
+  useEffect(() => {
+    let active = true;
+
+    setContact(null);
+
+    if (authenticated) {
+      getSellerContact(id)
+        .then((data) => active && setContact(data))
+        .catch(() => active && setContact(null));
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [id, authenticated]);
 
   useEffect(() => {
     let active = true;
@@ -166,12 +185,16 @@ export default function ListingDetailPage() {
         {/* Contact seller */}
         <h3>Contact seller</h3>
 
-        {listing.sellerEmail ? (
+        {!authenticated ? (
+          <button onClick={() => keycloak.login()}>
+            Log in to contact the seller
+          </button>
+        ) : contact?.sellerEmail ? (
           <a
             className="listing-detail-text"
-            href={`mailto:${listing.sellerEmail}`}
+            href={`mailto:${contact.sellerEmail}`}
           >
-            {listing.sellerEmail}
+            {contact.sellerEmail}
           </a>
         ) : (
           <p className="listing-detail-text">

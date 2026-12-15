@@ -79,13 +79,31 @@ class ListingCreate(BaseModel):
     )
 
 
-class ListingRead(ListingCreate):
+# Public response model.
+# sellerEmail is intentionally excluded (REQ20)
+# and is only available via the protected
+# /api/listings/{listing_id}/contact endpoint.
+class ListingPublic(BaseModel):
     id: int
+    title: str
+    description: str
+    price: int
+    location: str
+    category: str
+    imageUrl: str | None = None
+    sellerId: str | None = None
+    sellerName: str | None = None
     createdAt: datetime
 
     model_config = ConfigDict(
         from_attributes=True
     )
+
+
+# Seller contact information (login required).
+class SellerContact(BaseModel):
+    sellerName: str | None = None
+    sellerEmail: str | None = None
 
 
 SELLER_FIELDS = {
@@ -146,7 +164,7 @@ def check_listing_delete_permission(
 # GET: Retrieve all listings (public)
 @app.get(
     "/api/listings",
-    response_model=list[ListingRead],
+    response_model=list[ListingPublic],
 )
 def get_listings(
     db: Session = Depends(get_db),
@@ -161,7 +179,7 @@ def get_listings(
 # GET: Retrieve a specific listing (public)
 @app.get(
     "/api/listings/{listing_id}",
-    response_model=ListingRead,
+    response_model=ListingPublic,
 )
 def get_listing(
     listing_id: int,
@@ -181,10 +199,38 @@ def get_listing(
     return listing
 
 
+# GET: Retrieve seller contact information
+# for a listing (login required)
+@app.get(
+    "/api/listings/{listing_id}/contact",
+    response_model=SellerContact,
+)
+def get_listing_contact(
+    listing_id: int,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user),
+):
+    listing = db.get(
+        Listing,
+        listing_id,
+    )
+
+    if listing is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Listing not found",
+        )
+
+    return SellerContact(
+        sellerName=listing.sellerName,
+        sellerEmail=listing.sellerEmail,
+    )
+
+
 # POST: Create a listing (login required)
 @app.post(
     "/api/listings",
-    response_model=ListingRead,
+    response_model=ListingPublic,
     status_code=status.HTTP_201_CREATED,
 )
 def create_listing(
@@ -219,7 +265,7 @@ def create_listing(
 # PUT: Update a listing (owner or admin)
 @app.put(
     "/api/listings/{listing_id}",
-    response_model=ListingRead,
+    response_model=ListingPublic,
 )
 def update_listing(
     listing_id: int,
