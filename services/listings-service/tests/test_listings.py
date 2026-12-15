@@ -101,6 +101,9 @@ def test_create_listing(client):
     assert response.json()["sellerName"] == "Test User"
     assert "id" in response.json()
 
+    # Seller email must not be exposed publicly (REQ20)
+    assert "sellerEmail" not in response.json()
+
 
 # TEST 3: Retrieving a specific listing
 def test_get_listing(client):
@@ -118,6 +121,7 @@ def test_get_listing(client):
 
     assert response.status_code == 200
     assert response.json()["title"] == "Studentcykel"
+    assert "sellerEmail" not in response.json()
 
 
 # TEST 4: Updating an existing listing
@@ -140,6 +144,7 @@ def test_update_listing(client):
 
     assert response.status_code == 200
     assert response.json()["price"] == 900
+    assert "sellerEmail" not in response.json()
 
 
 # TEST 5: Deleting a listing
@@ -361,7 +366,14 @@ def test_cannot_spoof_seller_id(client):
     # Seller information must come from the verified token
     assert response.json()["sellerId"] == "test-user-123"
     assert response.json()["sellerName"] == "Test User"
-    assert response.json()["sellerEmail"] == "test@example.com"
+    assert "sellerEmail" not in response.json()
+
+    # The stored email must come from the token
+    contact = client.get(
+        f"/api/listings/{response.json()['id']}/contact"
+    )
+    assert contact.status_code == 200
+    assert contact.json()["sellerEmail"] == "test@example.com"
 
 
 # TEST 17: Reject image uploads without authentication
@@ -389,6 +401,95 @@ def test_upload_image_without_auth(client):
             main.app.dependency_overrides[
                 get_current_user
             ] = original
+
+
+# ==========================================
+# Seller Contact Tests (REQ20)
+# ==========================================
+
+
+# TEST: The public listing list must not expose seller email
+def test_get_listings_hides_seller_email(client):
+    created_response = client.post(
+        "/api/listings",
+        json=sample_listing(),
+    )
+
+    assert created_response.status_code == 201
+
+    response = client.get("/api/listings")
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+
+    for listing in response.json():
+        assert "sellerEmail" not in listing
+
+
+# TEST: Contact endpoint requires authentication
+def test_get_contact_without_auth(client):
+    created_response = client.post(
+        "/api/listings",
+        json=sample_listing(),
+    )
+
+    assert created_response.status_code == 201
+    listing_id = created_response.json()["id"]
+
+    original = main.app.dependency_overrides.pop(
+        get_current_user,
+        None,
+    )
+
+    try:
+        response = client.get(
+            f"/api/listings/{listing_id}/contact"
+        )
+
+        assert response.status_code == 401
+    finally:
+        if original is not None:
+            main.app.dependency_overrides[
+                get_current_user
+            ] = original
+
+
+# TEST: A logged-in user can get the seller's contact info
+def test_get_contact_authenticated(client):
+    created_response = client.post(
+        "/api/listings",
+        json=sample_listing(),
+    )
+
+    assert created_response.status_code == 201
+    listing_id = created_response.json()["id"]
+
+    # Another logged-in user views the contact details
+    main.app.dependency_overrides[
+        get_current_user
+    ] = fake_other_user
+
+    try:
+        response = client.get(
+            f"/api/listings/{listing_id}/contact"
+        )
+    finally:
+        main.app.dependency_overrides[
+            get_current_user
+        ] = fake_current_user
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "sellerName": "Test User",
+        "sellerEmail": "test@example.com",
+    }
+
+
+# TEST: Contact endpoint returns 404 for a missing listing
+def test_get_contact_missing_listing(client):
+    response = client.get("/api/listings/999/contact")
+
+    assert response.status_code == 404
 
 
 # ==========================================

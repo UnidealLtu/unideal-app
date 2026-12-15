@@ -162,6 +162,21 @@ export function getListing(id) {
   );
 }
 
+// GET: Retrieve the seller's contact information (authentication required).
+export async function getSellerContact(id) {
+  const token = await getAccessToken();
+
+  return request(
+    `${listingUrl(id)}/contact`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    },
+    'Failed to fetch seller contact'
+  );
+}
+
 // GET: Retrieve listings belonging to a seller.
 export async function getListingsBySeller(sellerId) {
   const listings = await getListings();
