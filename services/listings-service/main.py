@@ -1,9 +1,11 @@
-
 from io import BytesIO
 from pathlib import Path
 from uuid import uuid4
 from datetime import datetime
 from contextlib import asynccontextmanager
+import logging
+
+from rabbitmq_events import publish_listing_deleted
 
 from fastapi import (
     FastAPI,
@@ -22,6 +24,9 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from database import Base, engine, get_db
 from models import Listing
 from auth import get_current_user
+
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -52,29 +57,54 @@ class ListingCreate(BaseModel):
     price: int = Field(gt=0)
     location: str = Field(min_length=1, max_length=100)
     category: str = Field(default="Other", max_length=50)
-    imageUrl: str | None = Field(default=None, max_length=500)
+    imageUrl: str | None = Field(
+        default=None,
+        max_length=500,
+    )
 
     # Kept for compatibility with the current frontend.
-    # These values are NOT trusted when creating or updating listings.
-    sellerId: str | None = Field(default=None, max_length=100)
-    sellerName: str | None = Field(default=None, max_length=150)
-    sellerEmail: str | None = Field(default=None, max_length=254)
+    # These values are NOT trusted when creating
+    # or updating listings.
+    sellerId: str | None = Field(
+        default=None,
+        max_length=100,
+    )
+    sellerName: str | None = Field(
+        default=None,
+        max_length=150,
+    )
+    sellerEmail: str | None = Field(
+        default=None,
+        max_length=254,
+    )
 
 
 class ListingRead(ListingCreate):
     id: int
     createdAt: datetime
 
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(
+        from_attributes=True
+    )
 
 
-SELLER_FIELDS = {"sellerId", "sellerName", "sellerEmail"}
+SELLER_FIELDS = {
+    "sellerId",
+    "sellerName",
+    "sellerEmail",
+}
 
 
 # Check editing permissions.
-# The listing owner or a listings-admin can edit a listing.
-def check_listing_owner(listing: Listing, user: dict):
-    roles = user.get("realm_access", {}).get("roles", [])
+# The listing owner or a listings-admin
+# can edit a listing.
+def check_listing_owner(
+    listing: Listing,
+    user: dict,
+):
+    roles = user.get(
+        "realm_access", {}
+    ).get("roles", [])
 
     is_admin = "listings-admin" in roles
     is_owner = listing.sellerId == user["sub"]
@@ -82,14 +112,23 @@ def check_listing_owner(listing: Listing, user: dict):
     if not is_owner and not is_admin:
         raise HTTPException(
             status_code=403,
-            detail="You are not allowed to modify this listing",
+            detail=(
+                "You are not allowed to "
+                "modify this listing"
+            ),
         )
 
 
 # Check deletion permissions.
-# The listing owner or a listings-admin can delete a listing.
-def check_listing_delete_permission(listing: Listing, user: dict):
-    roles = user.get("realm_access", {}).get("roles", [])
+# The listing owner or a listings-admin
+# can delete a listing.
+def check_listing_delete_permission(
+    listing: Listing,
+    user: dict,
+):
+    roles = user.get(
+        "realm_access", {}
+    ).get("roles", [])
 
     is_admin = "listings-admin" in roles
     is_owner = listing.sellerId == user["sub"]
@@ -97,25 +136,41 @@ def check_listing_delete_permission(listing: Listing, user: dict):
     if not is_owner and not is_admin:
         raise HTTPException(
             status_code=403,
-            detail="You are not allowed to delete this listing",
+            detail=(
+                "You are not allowed to "
+                "delete this listing"
+            ),
         )
 
 
 # GET: Retrieve all listings (public)
-@app.get("/api/listings", response_model=list[ListingRead])
-def get_listings(db: Session = Depends(get_db)):
+@app.get(
+    "/api/listings",
+    response_model=list[ListingRead],
+)
+def get_listings(
+    db: Session = Depends(get_db),
+):
     return db.scalars(
-        select(Listing).order_by(Listing.id.desc())
+        select(Listing).order_by(
+            Listing.id.desc()
+        )
     ).all()
 
 
 # GET: Retrieve a specific listing (public)
-@app.get("/api/listings/{listing_id}", response_model=ListingRead)
+@app.get(
+    "/api/listings/{listing_id}",
+    response_model=ListingRead,
+)
 def get_listing(
     listing_id: int,
     db: Session = Depends(get_db),
 ):
-    listing = db.get(Listing, listing_id)
+    listing = db.get(
+        Listing,
+        listing_id,
+    )
 
     if listing is None:
         raise HTTPException(
@@ -149,7 +204,9 @@ def create_listing(
             or user.get("preferred_username")
             or "User"
         )[:150],
-        sellerEmail=(user.get("email") or None),
+        sellerEmail=(
+            user.get("email") or None
+        ),
     )
 
     db.add(new_listing)
@@ -170,7 +227,10 @@ def update_listing(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user),
 ):
-    listing = db.get(Listing, listing_id)
+    listing = db.get(
+        Listing,
+        listing_id,
+    )
 
     if listing is None:
         raise HTTPException(
@@ -178,16 +238,25 @@ def update_listing(
             detail="Listing not found",
         )
 
-    # Allow editing by the owner or a listings-admin.
-    check_listing_owner(listing, user)
+    # Allow editing by the owner
+    # or a listings-admin.
+    check_listing_owner(
+        listing,
+        user,
+    )
 
-    # Never allow users to change listing ownership.
+    # Never allow users to change
+    # listing ownership.
     changes = updated_data.model_dump(
         exclude=SELLER_FIELDS
     )
 
     for field, value in changes.items():
-        setattr(listing, field, value)
+        setattr(
+            listing,
+            field,
+            value,
+        )
 
     db.commit()
     db.refresh(listing)
@@ -205,7 +274,10 @@ def delete_listing(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user),
 ):
-    listing = db.get(Listing, listing_id)
+    listing = db.get(
+        Listing,
+        listing_id,
+    )
 
     if listing is None:
         raise HTTPException(
@@ -213,17 +285,51 @@ def delete_listing(
             detail="Listing not found",
         )
 
-    # Allow deletion by the owner or a listings-admin.
-    check_listing_delete_permission(listing, user)
+    # Allow deletion by the owner
+    # or a listings-admin.
+    check_listing_delete_permission(
+        listing,
+        user,
+    )
 
+    # Delete the listing from PostgreSQL.
     db.delete(listing)
     db.commit()
+
+    # Publish listing.deleted event to RabbitMQ.
+    try:
+        publish_listing_deleted(listing_id)
+
+        logger.info(
+            "Published listing.deleted "
+            "event for listing %s",
+            listing_id,
+        )
+
+    except Exception as exc:
+        logger.exception(
+            "Listing %s was deleted, "
+            "but RabbitMQ event publishing failed",
+            listing_id,
+        )
+
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Listing was deleted, but "
+                "favorites cleanup event "
+                "could not be published"
+            ),
+        ) from exc
 
     return None
 
 
 # POST: Upload an image (login required)
-@app.post("/api/images", status_code=201)
+@app.post(
+    "/api/images",
+    status_code=201,
+)
 async def upload_image(
     file: UploadFile = File(...),
     user: dict = Depends(get_current_user),
@@ -231,38 +337,77 @@ async def upload_image(
     max_size = 5 * 1024 * 1024
 
     try:
-        contents = await file.read(max_size + 1)
+        contents = await file.read(
+            max_size + 1
+        )
     finally:
         await file.close()
 
     if len(contents) > max_size:
         raise HTTPException(
             status_code=413,
-            detail="Image must be smaller than 5 MB",
+            detail=(
+                "Image must be smaller than 5 MB"
+            ),
         )
 
     try:
-        with Image.open(BytesIO(contents)) as original:
-            if original.format not in {"JPEG", "PNG", "WEBP"}:
+        with Image.open(
+            BytesIO(contents)
+        ) as original:
+
+            if original.format not in {
+                "JPEG",
+                "PNG",
+                "WEBP",
+            }:
                 raise HTTPException(
                     status_code=400,
-                    detail="Only JPG, PNG and WebP are supported",
+                    detail=(
+                        "Only JPG, PNG and WebP "
+                        "are supported"
+                    ),
                 )
 
-            if original.width * original.height > 20_000_000:
+            if (
+                original.width * original.height
+                > 20_000_000
+            ):
                 raise HTTPException(
                     status_code=413,
-                    detail="Image dimensions are too large",
+                    detail=(
+                        "Image dimensions "
+                        "are too large"
+                    ),
                 )
 
-            image = ImageOps.exif_transpose(original)
-            image.thumbnail((1600, 1600))
+            image = ImageOps.exif_transpose(
+                original
+            )
 
-            rgba = image.convert("RGBA")
-            jpg = Image.new("RGB", rgba.size, "white")
-            jpg.paste(rgba, mask=rgba.getchannel("A"))
+            image.thumbnail(
+                (1600, 1600)
+            )
 
-            filename = f"{uuid4().hex}.jpg"
+            rgba = image.convert(
+                "RGBA"
+            )
+
+            jpg = Image.new(
+                "RGB",
+                rgba.size,
+                "white",
+            )
+
+            jpg.paste(
+                rgba,
+                mask=rgba.getchannel("A"),
+            )
+
+            filename = (
+                f"{uuid4().hex}.jpg"
+            )
+
             jpg.save(
                 UPLOAD_DIR / filename,
                 "JPEG",
@@ -281,5 +426,7 @@ async def upload_image(
         )
 
     return {
-        "imageUrl": f"/uploads/{filename}"
+        "imageUrl": (
+            f"/uploads/{filename}"
+        )
     }

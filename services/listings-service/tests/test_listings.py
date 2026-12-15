@@ -1,3 +1,4 @@
+from unittest.mock import Mock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -44,13 +45,22 @@ def client(monkeypatch):
     # Use SQLite instead of PostgreSQL during startup
     monkeypatch.setattr(main, "engine", test_engine)
 
+    # Mock RabbitMQ so tests do not require a broker
+    monkeypatch.setattr(
+        main,
+        "publish_listing_deleted",
+        lambda listing_id: None,
+    )
+
     def override_get_db():
         with TestSession() as db:
             yield db
 
     # Override database and authentication dependencies
     main.app.dependency_overrides[get_db] = override_get_db
-    main.app.dependency_overrides[get_current_user] = fake_current_user
+    main.app.dependency_overrides[
+        get_current_user
+    ] = fake_current_user
 
     try:
         with TestClient(main.app) as test_client:
@@ -222,7 +232,9 @@ def test_create_listing_without_auth(client):
         assert response.status_code == 401
     finally:
         if original is not None:
-            main.app.dependency_overrides[get_current_user] = original
+            main.app.dependency_overrides[
+                get_current_user
+            ] = original
 
 
 # TEST 12: Reject listing updates without authentication
@@ -241,7 +253,9 @@ def test_update_listing_without_auth(client):
         assert response.status_code == 401
     finally:
         if original is not None:
-            main.app.dependency_overrides[get_current_user] = original
+            main.app.dependency_overrides[
+                get_current_user
+            ] = original
 
 
 # TEST 13: Reject listing deletion without authentication
@@ -257,7 +271,9 @@ def test_delete_listing_without_auth(client):
         assert response.status_code == 401
     finally:
         if original is not None:
-            main.app.dependency_overrides[get_current_user] = original
+            main.app.dependency_overrides[
+                get_current_user
+            ] = original
 
 
 # TEST 14: Prevent another user from updating a listing
@@ -370,4 +386,176 @@ def test_upload_image_without_auth(client):
         assert response.status_code == 401
     finally:
         if original is not None:
-            main.app.dependency_overrides[get_current_user] = original
+            main.app.dependency_overrides[
+                get_current_user
+            ] = original
+
+
+# ==========================================
+# RabbitMQ Event Tests
+# ==========================================
+
+
+# TEST 18: Publish listing.deleted when a listing is deleted
+def test_delete_listing_publishes_event(
+    client,
+    monkeypatch,
+):
+    # Replace the RabbitMQ publisher with a mock
+    publisher = Mock()
+
+    monkeypatch.setattr(
+        main,
+        "publish_listing_deleted",
+        publisher,
+    )
+
+    # Create a listing
+    created_response = client.post(
+        "/api/listings",
+        json=sample_listing(),
+    )
+
+    assert created_response.status_code == 201
+
+    listing_id = created_response.json()["id"]
+
+    # Delete the listing
+    response = client.delete(
+        f"/api/listings/{listing_id}"
+    )
+
+    assert response.status_code == 204
+
+    # Verify the event publisher was called once
+    publisher.assert_called_once_with(listing_id)
+
+    # Verify that the listing was deleted
+    check = client.get(
+        f"/api/listings/{listing_id}"
+    )
+
+    assert check.status_code == 404
+
+
+# TEST 19: Unauthorized deletion must not publish an event
+def test_unauthorized_delete_does_not_publish_event(
+    client,
+    monkeypatch,
+):
+    publisher = Mock()
+
+    monkeypatch.setattr(
+        main,
+        "publish_listing_deleted",
+        publisher,
+    )
+
+    # Create a listing as the original user
+    created_response = client.post(
+        "/api/listings",
+        json=sample_listing(),
+    )
+
+    assert created_response.status_code == 201
+
+    listing_id = created_response.json()["id"]
+
+    # Switch to a different authenticated user
+    main.app.dependency_overrides[
+        get_current_user
+    ] = fake_other_user
+
+    try:
+        response = client.delete(
+            f"/api/listings/{listing_id}"
+        )
+
+        # A non-owner must not be allowed to delete
+        assert response.status_code == 403
+
+    finally:
+        main.app.dependency_overrides[
+            get_current_user
+        ] = fake_current_user
+
+    # No RabbitMQ event should be published
+    publisher.assert_not_called()
+
+    # The original listing must still exist
+    check = client.get(
+        f"/api/listings/{listing_id}"
+    )
+
+    assert check.status_code == 200
+
+
+# TEST 20: Handle RabbitMQ publishing failure
+def test_delete_listing_rabbitmq_failure(
+    client,
+    monkeypatch,
+):
+    # Simulate RabbitMQ being unavailable
+    publisher = Mock(
+        side_effect=ConnectionError(
+            "RabbitMQ unavailable"
+        )
+    )
+
+    monkeypatch.setattr(
+        main,
+        "publish_listing_deleted",
+        publisher,
+    )
+
+    # Create a listing
+    created_response = client.post(
+        "/api/listings",
+        json=sample_listing(),
+    )
+
+    assert created_response.status_code == 201
+
+    listing_id = created_response.json()["id"]
+
+    # Attempt to delete the listing
+    response = client.delete(
+        f"/api/listings/{listing_id}"
+    )
+
+    # Publishing failed, so the API returns 503
+    assert response.status_code == 503
+
+    # The publisher was called
+    publisher.assert_called_once_with(listing_id)
+
+    # The database deletion was already committed
+    check = client.get(
+        f"/api/listings/{listing_id}"
+    )
+
+    assert check.status_code == 404
+
+
+# TEST 21: Missing listing must not publish an event
+def test_missing_listing_does_not_publish_event(
+    client,
+    monkeypatch,
+):
+    publisher = Mock()
+
+    monkeypatch.setattr(
+        main,
+        "publish_listing_deleted",
+        publisher,
+    )
+
+    # Attempt to delete a listing that does not exist
+    response = client.delete(
+        "/api/listings/999"
+    )
+
+    assert response.status_code == 404
+
+    # No event should be sent to RabbitMQ
+    publisher.assert_not_called()
