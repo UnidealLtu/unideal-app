@@ -1,7 +1,7 @@
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 
-const BASE_URL = __ENV.BASE_URL || 'https://unideal-prod.group-6-m7011e-ltu.se';
+const BASE_URL = __ENV.BASE_URL || 'http://unideal-dev.group-6-m7011e-ltu.se';
 
 export const options = {
   vus: 1,
