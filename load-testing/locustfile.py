@@ -1,10 +1,11 @@
 """
-Lastgenerator för Unideal (REQ18)
+För att köra testerna kör först följande kommandon i terminalen:
 
-Kör:
-    pip install locust
-    locust -f locustfile.py
-Öppna http://localhost:8089, välj antal användare och tryck Start.
+cd load-testing
+python -m pip install -r requirements.txt
+python -m locust -f locustfile.py
+
+Öppna sen http://localhost:8089 för att köra testerna, välj antal användare och tryck Start.
 
 Miljövariabler:
     BASE_URL      adress till systemet (standard: produktion)
@@ -17,7 +18,7 @@ import random
 
 from locust import HttpUser, between, task
 
-BASE_URL = os.getenv("BASE_URL", "https://unideal-prod.group-6-m7011e-ltu.se")
+BASE_URL = os.getenv("BASE_URL", "http://unideal-dev.group-6-m7011e-ltu.se")
 ACCESS_TOKEN = os.getenv("ACCESS_TOKEN")
 
 
