@@ -21,7 +21,7 @@ Users are informed about the processing of their personal data through a privacy
 
 ### Data Storage and Protection
 
-Keycloak is used for authentication and user account management. Listing information and associated seller details are stored in PostgreSQL. Uploaded images are stored separately. Profile information and favorites are currently stored using the browser’s localStorage.
+Keycloak is used for authentication and user account management. Listing information and associated seller details are stored in PostgreSQL. Uploaded images are stored separately. Profile names and favorites are also stored in PostgreSQL and linked to the user's unique ID.
 
 HTTPS is configured to protect communication between the user’s browser and the application. The development environment uses staging certificates.
 
@@ -42,7 +42,7 @@ Users also have the right to submit a complaint to the Swedish Authority for Pri
 ### Cookies and Local Storage
 
 
-Keycloak manages authentication sessions. The application currently uses localStorage to store profile information and saved listings. This information may remain in the browser until it is manually cleared.
+Keycloak manages authentication sessions and uses cookies for this. UniDeal does not store profile information or favorites in the browser's localStorage.
 
 
 ## REQ25 – Implemented Privacy Protection Measures
@@ -57,7 +57,9 @@ Uploaded images are converted to JPEG without copying their original metadata. T
 
 Keycloak manages user authentication. The backend validates access tokens and uses the unique user ID to identify the owner of a listing.
 
-Ownership is verified when a listing is edited or deleted, preventing users from modifying or deleting other users’ listings.
+Ownership is verified when a listing is edited or deleted, preventing users from modifying or deleting other users’ listings. Administrators with the listings-admin role can also edit and delete listings.
+
+The seller's email address is not included in public API responses. It is only available to signed-in users through a separate endpoint.
 
 Database credentials are managed through Kubernetes Secrets.
 
@@ -71,15 +73,15 @@ Users can delete their own listings. Complete deletion of user accounts, associa
 
 ## REQ26 – Ethical Analysis
 
-###Handling of Sensitive Personal Data
+### Handling of Sensitive Personal Data
 
 UniDeal does not require sensitive personal data, such as information about health, religion or political opinions. However, users may unintentionally disclose such information through listing descriptions or uploaded images.
 
 ### Privacy Risks
 
-Seller names and email addresses may be visible to other visitors. This facilitates communication between buyers and sellers but also creates risks of unwanted contact and misuse of personal information.
+Seller names are visible to all visitors, but email addresses are only shown to signed-in users. Sharing contact details facilitates communication between buyers and sellers but also creates risks of unwanted contact and misuse of personal information.
 
-Storing profile information and favorites in the browser may create privacy risks when multiple people use the same device. Future development should associate favorites with individual user accounts.
+Favorites are linked to individual user accounts and are only available to the signed-in user. This reduces the privacy risk when several people use the same device.
 
 ### Societal Impact
 
