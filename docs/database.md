@@ -17,7 +17,9 @@ The development environment runs one PostgreSQL server, unideal-dev-postgres, in
 | `unideal_listings` | listings-service, profile-service | Listings, profiles and favorites |
 | `keycloak` | Keycloak | Users, credentials, realm and client configuration |
 
-Keycloak has its own database and its own database user (keycloak). Keycloak's tables are kept separate from the application data, and each component only has access to its own database (principle of least privilege).
+The production environment has its own PostgreSQL server in the unideal-prod namespace, with its own unideal_listings database. Both environments use the same Keycloak, whose database is stored on the development server.
+
+Keycloak has its own database and its own database user (keycloak). Keycloak's tables are kept separate from the application data. The two backend services share one database and one database user, but each service only uses its own tables.
 
 ## Entity Relationship Diagram
 
@@ -107,9 +109,9 @@ Primary key: (`user_id`, `listing_id`).
 
 Users are managed by Keycloak. Authentication is handled by Keycloak (REQ19), so UniDeal does not store passwords or a user table. The application tables reference users through the stable Keycloak sub identifier, which never changes even if the username or email changes.
 
-Each service owns its tables. listings-service only reads and writes listings, and profile-service only reads and writes unideal_profiles and unideal_favorites. The services never query each other's tables; they communicate through their APIs. This keeps the services loosely coupled and independently deployable (REQ11, REQ14).
+Each service owns its tables. listings-service only reads and writes listings, and profile-service only reads and writes unideal_profiles and unideal_favorites. The services never query each other's tables; they communicate through events in RabbitMQ. This keeps the services loosely coupled and independently deployable (REQ11, REQ14).
 
-No foreign keys between services. Because each service owns its own tables, there are no database foreign keys between unideal_favorites.listing_id and listings.id, or between the tables and Keycloak users. The relationships are logical and enforced by the services. As a consequence, deleting a listing does not automatically delete its favorites. This is handled by an event from listings-service to profile-service (see the RabbitMQ documentation).
+No foreign keys between services. Because each service owns its own tables, there are no database foreign keys between unideal_favorites.listing_id and listings.id, or between the tables and Keycloak users. The relationships are logical and enforced by the services. As a consequence, deleting a listing does not automatically delete its favorites. This is handled by an event from listings-service to profile-service (see section 5 in docs/architecture.md in the unideal-gitops repository).
 
 Composite primary key for favorites. The primary key (user_id, listing_id) prevents the same user from saving the same listing twice and makes it fast to look up a user's favorites.
 
