@@ -7,8 +7,6 @@ python -m locust -f locustfile.py
 
 Öppna sen http://localhost:8089 för att köra testerna, välj antal användare och tryck Start.
 
-Miljövariabler:
-    BASE_URL      adress till systemet (standard: produktion)
 """
 
 import os
