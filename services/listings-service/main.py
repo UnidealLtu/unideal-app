@@ -51,6 +51,25 @@ app.mount(
 )
 
 
+# Error responses shown in the API documentation
+class ErrorResponse(BaseModel):
+    detail: str
+
+
+ERROR_RESPONSES = {
+    400: {"model": ErrorResponse, "description": "Invalid or unsupported image file"},
+    401: {"model": ErrorResponse, "description": "Missing or invalid access token"},
+    403: {"model": ErrorResponse, "description": "Not the listing owner or an administrator"},
+    404: {"model": ErrorResponse, "description": "Listing not found"},
+    413: {"model": ErrorResponse, "description": "Image is too large"},
+    503: {"model": ErrorResponse, "description": "A required service (Keycloak or RabbitMQ) is unavailable"},
+}
+
+
+def errors(*codes):
+    return {code: ERROR_RESPONSES[code] for code in codes}
+
+
 class ListingCreate(BaseModel):
     title: str = Field(min_length=1, max_length=150)
     description: str = Field(default="", max_length=1000)
@@ -104,6 +123,11 @@ class ListingPublic(BaseModel):
 class SellerContact(BaseModel):
     sellerName: str | None = None
     sellerEmail: str | None = None
+
+
+# Response returned after a successful image upload.
+class ImageUploadResponse(BaseModel):
+    imageUrl: str
 
 
 SELLER_FIELDS = {
@@ -180,6 +204,7 @@ def get_listings(
 @app.get(
     "/api/listings/{listing_id}",
     response_model=ListingPublic,
+    responses=errors(404),
 )
 def get_listing(
     listing_id: int,
@@ -204,6 +229,7 @@ def get_listing(
 @app.get(
     "/api/listings/{listing_id}/contact",
     response_model=SellerContact,
+    responses=errors(401, 404, 503),
 )
 def get_listing_contact(
     listing_id: int,
@@ -232,6 +258,7 @@ def get_listing_contact(
     "/api/listings",
     response_model=ListingPublic,
     status_code=status.HTTP_201_CREATED,
+    responses=errors(401, 503),
 )
 def create_listing(
     listing: ListingCreate,
@@ -266,6 +293,7 @@ def create_listing(
 @app.put(
     "/api/listings/{listing_id}",
     response_model=ListingPublic,
+    responses=errors(401, 403, 404, 503),
 )
 def update_listing(
     listing_id: int,
@@ -314,6 +342,7 @@ def update_listing(
 @app.delete(
     "/api/listings/{listing_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    responses=errors(401, 403, 404, 503),
 )
 def delete_listing(
     listing_id: int,
@@ -374,7 +403,9 @@ def delete_listing(
 # POST: Upload an image (login required)
 @app.post(
     "/api/images",
+    response_model=ImageUploadResponse,
     status_code=201,
+    responses=errors(400, 401, 413, 503),
 )
 async def upload_image(
     file: UploadFile = File(...),

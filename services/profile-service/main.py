@@ -22,8 +22,29 @@ app = FastAPI(
 )
 
 
+# Error responses shown in the API documentation (REQ15)
+class ErrorResponse(BaseModel):
+    detail: str
+
+
+ERROR_RESPONSES = {
+    401: {"model": ErrorResponse, "description": "Missing or invalid access token"},
+    503: {"model": ErrorResponse, "description": "Keycloak is unavailable or not configured"},
+}
+
+
+def errors(*codes):
+    return {code: ERROR_RESPONSES[code] for code in codes}
+
+
 class ProfileUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=150)
+
+
+class ProfileResponse(BaseModel):
+    id: str
+    name: str
+    email: str
 
 
 def profile_response(user, profile):
@@ -41,7 +62,7 @@ def profile_response(user, profile):
 
 
 # GET: Retrieve the logged-in user's profile
-@app.get("/api/profile/me")
+@app.get("/api/profile/me", response_model=ProfileResponse, responses=errors(401, 503))
 def get_profile(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user),
@@ -51,7 +72,7 @@ def get_profile(
 
 
 # PUT: Update the logged-in user's profile
-@app.put("/api/profile/me")
+@app.put("/api/profile/me", response_model=ProfileResponse, responses=errors(401, 503))
 def update_profile(
     data: ProfileUpdate,
     db: Session = Depends(get_db),
@@ -75,7 +96,7 @@ def update_profile(
 
 
 # GET: Retrieve the logged-in user's favorites
-@app.get("/api/profile/me/favorites")
+@app.get("/api/profile/me/favorites", response_model=list[int], responses=errors(401, 503))
 def get_favorites(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user),
@@ -93,6 +114,7 @@ def get_favorites(
 @app.put(
     "/api/profile/me/favorites/{listing_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    responses=errors(401, 503),
 )
 def add_favorite(
     listing_id: int = Path(gt=0),
@@ -117,6 +139,7 @@ def add_favorite(
 @app.delete(
     "/api/profile/me/favorites/{listing_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    responses=errors(401, 503),
 )
 def remove_favorite(
     listing_id: int = Path(gt=0),
